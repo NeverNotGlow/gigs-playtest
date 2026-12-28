@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#0c1f24">
+<title>Giggling with Gigs · Private playtest</title>
+<style>
+*{box-sizing:border-box}
+html,body{min-height:100%}
+body{margin:0;background:radial-gradient(120% 70% at 50% 0%,#17414b 0%,#0c1f24 60%) fixed #0c1f24;color:#fdf6e3;text-align:center;font:600 18px/1.4 system-ui,-apple-system,Roboto,"Segoe UI",sans-serif;display:grid;place-items:center;min-height:100svh}
+main{width:min(94%,460px);padding:22px 6px calc(22px + env(safe-area-inset-bottom))}
+small{color:#d9b77e;letter-spacing:.14em;font-size:13px;text-transform:uppercase}
+h1{margin:14px 0 6px;font-weight:900;font-size:clamp(40px,13vw,62px);line-height:.95;letter-spacing:.08em;color:#8ff3e0;text-shadow:0 0 18px #2bd9c1}
+h1 span{display:block;font-size:.36em;letter-spacing:.2em;color:#fdf6e3;text-shadow:none;margin-bottom:8px}
+p{margin:10px auto 18px;color:#9fc3c4;text-wrap:balance}
+.face{width:132px;height:132px;border-radius:50%;display:block;margin:6px auto 14px;box-shadow:0 0 30px rgba(46,230,214,.45)}
+section{background:#143039;border:1px solid #24505c;padding:16px;border-radius:18px;text-align:left}
+label{display:block;color:#9fc3c4;font-size:16px}
+input[type=password]{width:100%;margin:6px 0 12px;padding:14px;border:0;border-radius:14px;background:#fdf6e3;color:#0c1f24;font:inherit;font-size:20px}
+input[type=checkbox]{width:20px;height:20px;vertical-align:-3px;accent-color:#ffd23f;margin-right:6px}
+button,a.btn{display:block;width:100%;min-height:58px;margin-top:12px;padding:14px 16px;border:0;border-radius:14px;background:#ffd23f;color:#2a2000;font:inherit;font-weight:800;font-size:20px;text-align:center;text-decoration:none;cursor:pointer}
+a.btn.alt{background:#143039;color:#fdf6e3;border:2px solid #24505c;font-weight:700;font-size:18px}
+button:disabled{opacity:.5}
+button:active,a.btn:active{transform:scale(.985)}
+:focus-visible{outline:4px solid #2ee6d6;outline-offset:2px}
+#forget{background:none;color:#9fc3c4;min-height:0;font-size:15px;font-weight:600;text-decoration:underline;padding:10px;margin-top:8px}
+#status{margin:10px 0 0;color:#ff8a73;font-weight:700;text-align:center;font-size:16px}#status:empty{display:none}
+#links p{font-size:15px;margin:10px 0 0;text-align:center}
+footer{margin-top:18px;color:#7fa3a4;font-size:14px;font-weight:500;text-wrap:balance}
+[hidden]{display:none!important}
+</style>
+<main>
+<small>Private playtest &nbsp;·&nbsp; 2026-12-27 · 0fdb967</small>
+<h1><span>GIGGLING WITH</span>GIGS</h1>
+<img class="face" src="gigs.jpg" alt="MC Gigs" width="132" height="132">
+<p>The party game hosted by MC Gigs.<br>Phones are the controllers. One screen is the stage.</p>
+
+<section>
+<form id="gate">
+<label for="pass">Playtest password</label>
+<input id="pass" type="password" autocomplete="current-password" required>
+<label><input type="checkbox" id="remember"> Remember this device</label>
+<button id="unlock">Unlock</button>
+</form>
+<div id="links" hidden>
+<a class="btn" href="#play" id="play">Play now</a>
+<p>Works right here in the browser, iPhone included.</p>
+<a class="btn alt" href="#" id="html" download="gigs.html">Download the game file</a>
+<a class="btn alt" href="#" id="apk" download="Giggling-with-Gigs.apk" hidden>Download the Android app</a>
+<button id="forget" type="button">Lock and forget this device</button>
+</div>
+<p id="status" role="status"></p>
+</section>
+<footer>The game only runs while the host's game computer is switched on.</footer>
+</main>
+<script>
+(()=>{ // wrapped, so nothing declared here is left behind when the game takes the page over
+// Everything on this site except this page is ciphertext. The password never leaves this device: it is turned into a
+// key here (PBKDF2-SHA256) and the files are decrypted here (AES-256-GCM), with the browser's own Web Crypto.
+const $=id=>document.getElementById(id), meta={"salt":"R99rC8yxFs8y2mzWDbgJrw==","rounds":1200000,"check":{"iv":"AAjwXio95xcJaZbY","data":"KNejqV+ktrq+HGG4j2+2awc9VeA="},"html":{"iv":"CuI5WiNwUY+ZmeJK","file":"html-3bd1fbec65b80bc1.bin"}};
+const bytes=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+const statusText=s=>{const e=$('status');if(e)e.textContent=s};
+const ready=()=>{const b=$('unlock');if(b)b.disabled=false}; // the game may have taken the page over by now
+const params=new URLSearchParams(location.search);
+let key,game;
+// "Remember this device": the password itself is never stored. What is kept is a key object the browser will not
+// hand back to any script (non-extractable), in IndexedDB.
+function vault(mode,value){
+  return new Promise((resolve,reject)=>{
+    const req=indexedDB.open('gigs-playtest-v1',1);
+    req.onerror=()=>reject(req.error);
+    req.onupgradeneeded=()=>req.result.createObjectStore('keys');
+    req.onsuccess=()=>{
+      const db=req.result,tx=db.transaction('keys','readwrite'),store=tx.objectStore('keys');
+      const op=mode==='save'?store.put(value,'tester'):mode==='clear'?store.delete('tester'):store.get('tester');
+      tx.oncomplete=()=>{db.close();resolve(op.result)};
+      tx.onabort=()=>{db.close();reject(tx.error)};
+    };
+  });
+}
+async function decrypt(part){
+  const r=await fetch(meta[part].file);
+  if(!r.ok)throw Error('Download failed');
+  return crypto.subtle.decrypt({name:'AES-GCM',iv:bytes(meta[part].iv)},key,await r.arrayBuffer());
+}
+function play(){
+  // The game takes over this page, at this address, so a link with a room code in it (?room=ABCD) goes straight in.
+  const html=new TextDecoder().decode(game);
+  document.open();document.write(html);document.close();
+}
+async function openGate(saved){
+  $('unlock').disabled=true;
+  statusText('Checking the password…');
+  try{
+    const base=saved||await crypto.subtle.importKey('raw',new TextEncoder().encode($('pass').value),'PBKDF2',false,['deriveKey']);
+    key=await crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt:bytes(meta.salt),iterations:meta.rounds},base,{name:'AES-GCM',length:256},false,['decrypt']);
+    await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes(meta.check.iv)},key,bytes(meta.check.data));
+    $('pass').value='';
+    if(!saved&&$('remember').checked)await vault('save',base).catch(()=>{$('remember').checked=false});
+    statusText('Unlocking…');
+    game=await decrypt('html');
+    $('html').href=URL.createObjectURL(new Blob([game],{type:'text/html'}));
+    if(meta.apk)$('apk').hidden=false;
+    $('gate').hidden=true;$('links').hidden=false;statusText('');
+    if(params.has('room')||params.has('play')||params.has('tv'))play();
+  }catch(e){
+    if(saved&&e.name==='OperationError')await vault('clear').catch(()=>{});
+    statusText(e.name==='OperationError'?(saved?'The password has changed. Enter the new one.':'Wrong password. Try again.'):'Couldn’t load the game. Check the connection and refresh.');
+  }finally{ready()}
+}
+$('gate').onsubmit=e=>{e.preventDefault();if(!$('unlock').disabled)openGate()};
+$('play').onclick=e=>{e.preventDefault();play()};
+$('apk').onclick=async e=>{
+  if($('apk').dataset.ready)return;
+  e.preventDefault();
+  if($('apk').dataset.busy)return;
+  $('apk').dataset.busy='1';statusText('Preparing the download…');
+  try{
+    const data=await decrypt('apk');
+    $('apk').href=URL.createObjectURL(new Blob([data],{type:'application/vnd.android.package-archive'}));
+    $('apk').dataset.ready='1';statusText('');$('apk').click();
+  }catch{statusText('Download failed. Try again.')}
+  finally{delete $('apk').dataset.busy}
+};
+$('forget').onclick=async()=>{
+  try{await vault('clear')}catch{if(!confirm('Could not clear the saved access. Lock this page anyway?'))return}
+  location.replace(location.pathname);
+};
+$('unlock').disabled=true;
+vault('read').then(saved=>saved?openGate(saved):null).catch(()=>{}).finally(ready);
+})();
+</script>
+</html>
