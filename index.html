@@ -32,7 +32,7 @@ footer{margin-top:18px;color:#7fa3a4;font-size:14px;font-weight:500;text-wrap:ba
 [hidden]{display:none!important}
 </style>
 <main>
-<small>Private playtest &nbsp;·&nbsp; 2026-12-27 · 0fdb967</small>
+<small>Private playtest &nbsp;·&nbsp; 2026-12-27 · 841eaab</small>
 <h1><span>GIGGLING WITH</span>GIGS</h1>
 <img class="face" src="gigs.jpg" alt="MC Gigs" width="132" height="132">
 <p>The party game hosted by MC Gigs.<br>Phones are the controllers. One screen is the stage.</p>
@@ -59,7 +59,7 @@ footer{margin-top:18px;color:#7fa3a4;font-size:14px;font-weight:500;text-wrap:ba
 (()=>{ // wrapped, so nothing declared here is left behind when the game takes the page over
 // Everything on this site except this page is ciphertext. The password never leaves this device: it is turned into a
 // key here (PBKDF2-SHA256) and the files are decrypted here (AES-256-GCM), with the browser's own Web Crypto.
-const $=id=>document.getElementById(id), meta={"salt":"R99rC8yxFs8y2mzWDbgJrw==","rounds":1200000,"check":{"iv":"AAjwXio95xcJaZbY","data":"KNejqV+ktrq+HGG4j2+2awc9VeA="},"html":{"iv":"CuI5WiNwUY+ZmeJK","file":"html-3bd1fbec65b80bc1.bin"}};
+const $=id=>document.getElementById(id), meta={"salt":"QGnvMnpUAV1NUUc+m9tC7w==","rounds":1200000,"check":{"iv":"PmhMmuFxWqxQHsaH","data":"PHATPpmvKklh0u9ZKKFYxzklEao="},"html":{"iv":"8JGc0TuM8Ouz2MbI","file":"html-c6b97331d8818830.bin"}};
 const bytes=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 const statusText=s=>{const e=$('status');if(e)e.textContent=s};
 const ready=()=>{const b=$('unlock');if(b)b.disabled=false}; // the game may have taken the page over by now
